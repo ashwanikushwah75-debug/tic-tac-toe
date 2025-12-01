@@ -1,0 +1,226 @@
+<!-- Updated version with Tkinter-like design -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tic Tac Toe - Aayush</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: #e5e5e5;
+      font-family: Arial, sans-serif;
+    }
+    h1 {
+      background: orange;
+      padding: 15px 30px;
+      border-radius: 8px;
+      margin-top: 25px;
+      font-size: 34px;
+      font-weight: bold;
+    }
+    .mode-box {
+      margin-top: 10px;
+      display: flex;
+      gap: 15px;
+      background: #dcdcdc;
+      padding: 10px;
+      border-radius: 10px;
+    }
+    .mode-box button {
+      font-size: 16px;
+      padding: 10px 18px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    #cpuBtn { background: lightgreen; }
+    #pvpBtn { background: lightgrey; }
+
+    .board {
+      margin-top: 30px;
+      display: grid;
+      grid-template-columns: repeat(3, 120px);
+      gap: 10px;
+      background: yellow;
+      padding: 20px;
+      border-radius: 12px;
+    }
+    .cell {
+      width: 120px;
+      height: 120px;
+      background: #ffffcc;
+      font-size: 45px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      border: 5px ridge #aaa;
+      cursor: pointer;
+      user-select: none;
+    }
+    #restart {
+      margin-top: 25px;
+      padding: 12px 25px;
+      background: green;
+      border: none;
+      color: white;
+      font-size: 22px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <h1 id="title">TIC TAC TOE</h1>
+
+  <div class="mode-box">
+    <button id="cpuBtn">Player vs Computer</button>
+    <button id="pvpBtn">Player vs Player</button>
+  </div>
+
+  <div class="board" id="board"></div>
+
+  <button id="restart">Restart Game</button>
+
+  <script>
+    let board = Array(9).fill(" ");
+    let currentPlayer = "X";
+    let mode = "cpu";
+    let gameOver = false;
+
+    const title = document.getElementById("title");
+    const boardDiv = document.getElementById("board");
+
+    function drawBoard() {
+      boardDiv.innerHTML = "";
+      board.forEach((val, i) => {
+        const cell = document.createElement("div");
+        cell.className = "cell";
+        cell.textContent = val;
+        if (val === "X") cell.style.color = "green";
+        if (val === "O") cell.style.color = "skyblue";
+        cell.onclick = () => handleClick(i);
+        boardDiv.appendChild(cell);
+      });
+    }
+
+    function resetBoard() {
+      board = Array(9).fill(" ");
+      currentPlayer = "X";
+      gameOver = false;
+      title.textContent = "TIC TAC TOE";
+      drawBoard();
+    }
+
+    function checkWin(p) {
+      let wins = [
+        [0,1,2],[3,4,5],[6,7,8],
+        [0,3,6],[1,4,7],[2,5,8],
+        [0,4,8],[2,4,6]
+      ];
+      return wins.some(w => w.every(i => board[i] === p));
+    }
+
+    function checkDraw() {
+      return board.every(c => c !== " ");
+    }
+
+    function minimax(temp, maximizing) {
+      if (checkWin("O")) return 1;
+      if (checkWin("X")) return -1;
+      if (checkDraw()) return 0;
+
+      if (maximizing) {
+        let best = -100;
+        for (let i=0;i<9;i++){
+          if (temp[i] === " "){
+            temp[i] = "O";
+            best = Math.max(best, minimax(temp, false));
+            temp[i] = " ";
+          }
+        }
+        return best;
+      } else {
+        let best = 100;
+        for (let i=0;i<9;i++){
+          if (temp[i] === " "){
+            temp[i] = "X";
+            best = Math.min(best, minimax(temp, true));
+            temp[i] = " ";
+          }
+        }
+        return best;
+      }
+    }
+
+    function cpuMove() {
+      let chance = Math.random() * 100;
+
+      if (chance <= 70) {
+        let best = -100;
+        let move = null;
+        for (let i=0;i<9;i++){
+          if (board[i] === " "){
+            board[i] = "O";
+            let score = minimax(board, false);
+            board[i] = " ";
+            if (score > best){ best = score; move = i; }
+          }
+        }
+        if (move !== null) board[move] = "O";
+      } else {
+        let free = board.map((v,i)=>v===" "?i:null).filter(v=>v!==null);
+        board[free[Math.floor(Math.random()*free.length)]] = "O";
+      }
+
+      drawBoard();
+    }
+
+    function handleClick(i) {
+      if (gameOver || board[i] !== " ") return;
+
+      board[i] = currentPlayer;
+      drawBoard();
+
+      if (checkWin(currentPlayer)){
+        title.textContent = currentPlayer + " WON!";
+        gameOver = true;
+        return;
+      }
+      if (checkDraw()){
+        title.textContent = "DRAW GAME";
+        gameOver = true;
+        return;
+      }
+
+      if (mode === "cpu"){
+        currentPlayer = "O";
+        cpuMove();
+
+        if (checkWin("O")){
+          title.textContent = "O WON!";
+          gameOver = true;
+        }
+        else if (checkDraw()){
+          title.textContent = "DRAW GAME";
+          gameOver = true;
+        }
+        currentPlayer = "X";
+      } else {
+        currentPlayer = (currentPlayer === "X" ? "O" : "X");
+      }
+    }
+
+    document.getElementById("restart").onclick = resetBoard;
+
+    document.getElementById("cpuBtn").onclick = () => { mode = "cpu"; resetBoard(); };
+    document.getElementById("pvpBtn").onclick = () => { mode = "pvp"; resetBoard(); };
+
+    drawBoard();
+  </script>
+</body>
+</html>
